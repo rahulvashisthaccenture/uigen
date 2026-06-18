@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Code Workshop — Session Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --border: #2e2e40;
+      --purple: #7c3aed;
+      --purple-light: #a78bfa;
+      --purple-dim: #3b1f6e;
+      --green: #22c55e;
+      --green-dim: #14532d;
+      --blue: #3b82f6;
+      --blue-dim: #1e3a5f;
+      --orange: #f97316;
+      --orange-dim: #431407;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .header-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--purple), #4f46e5);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; flex-shrink: 0;
+    }
+    .header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+    .header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 2px; }
+    .badge {
+      margin-left: auto; padding: 4px 12px; border-radius: 999px;
+      background: var(--green-dim); color: var(--green);
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    /* ── Stats row ── */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem; margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.1rem 1.2rem;
+    }
+    .stat-card .num { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .stat-card .label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    .num.purple  { color: var(--purple-light); }
+    .num.green   { color: var(--green); }
+    .num.blue    { color: var(--blue); }
+    .num.orange  { color: var(--orange); }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+      color: var(--text-dim); text-transform: uppercase;
+      margin: 2rem 0 0.9rem;
+    }
+
+    /* ── Exercise cards ── */
+    .exercises { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    @media (max-width: 700px) { .exercises { grid-template-columns: 1fr; } }
+
+    .ex-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .ex-header {
+      padding: 1rem 1.2rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .ex-num {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--purple-dim); color: var(--purple-light);
+      font-weight: 800; font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ex-header h2 { font-size: 1rem; font-weight: 700; }
+    .ex-header span { font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
+    .ex-pass {
+      margin-left: auto; background: var(--green-dim); color: var(--green);
+      font-size: 0.72rem; font-weight: 700; padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .ex-body { padding: 1rem 1.2rem; }
+
+    /* Steps */
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
+    .step {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+    .step-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--green-dim); color: var(--green);
+      font-size: 0.62rem; font-weight: 700; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 1px;
+    }
+    .step strong { color: var(--text); font-weight: 600; }
+
+    /* File tree */
+    .file-tree {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.75rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Mono', monospace;
+      font-size: 0.78rem; margin-top: 0.9rem; line-height: 1.9;
+    }
+    .ft-new  { color: var(--green); }
+    .ft-mod  { color: var(--orange); }
+    .ft-dim  { color: var(--text-dim); }
+    .ft-dir  { color: var(--blue); }
+
+    /* Result pill */
+    .result {
+      margin-top: 0.9rem; padding: 0.55rem 0.9rem;
+      background: var(--green-dim); border: 1px solid #166534;
+      border-radius: 8px; font-size: 0.8rem; color: var(--green);
+      font-weight: 600; display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    /* ── Tools table ── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .tool-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.1rem;
+      display: flex; flex-direction: column; gap: 0.4rem;
+    }
+    .tool-top { display: flex; align-items: center; gap: 0.6rem; }
+    .tool-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .tool-name { font-weight: 700; font-size: 0.9rem; }
+    .tool-count {
+      margin-left: auto; font-size: 0.75rem; font-weight: 700;
+      color: var(--text-dim);
+    }
+    .tool-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+    .tool-uses  { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    .chip {
+      font-size: 0.67rem; padding: 2px 7px; border-radius: 999px;
+      font-weight: 600;
+    }
+    .chip-purple { background: var(--purple-dim); color: var(--purple-light); }
+    .chip-green  { background: var(--green-dim);  color: var(--green); }
+    .chip-blue   { background: var(--blue-dim);   color: var(--blue); }
+    .chip-orange { background: var(--orange-dim); color: var(--orange); }
+
+    /* ── Timeline ── */
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+    .tl-item {
+      display: grid; grid-template-columns: 120px 1px 1fr;
+      gap: 0 1.2rem; align-items: start;
+    }
+    .tl-time {
+      text-align: right; font-size: 0.75rem; color: var(--text-dim);
+      padding-top: 3px; font-family: monospace;
+    }
+    .tl-line-wrap { display: flex; flex-direction: column; align-items: center; }
+    .tl-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--purple); border: 2px solid var(--bg);
+      flex-shrink: 0; margin-top: 5px;
+    }
+    .tl-connector {
+      width: 2px; background: var(--border);
+      flex: 1; min-height: 28px;
+    }
+    .tl-item:last-child .tl-connector { display: none; }
+    .tl-content {
+      padding-bottom: 1.4rem;
+    }
+    .tl-content strong { font-size: 0.88rem; color: var(--text); }
+    .tl-content p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .tl-tag {
+      display: inline-block; font-size: 0.68rem; font-weight: 700;
+      padding: 1px 7px; border-radius: 4px; margin-top: 5px;
+    }
+
+    /* ── Key insight box ── */
+    .insight {
+      background: var(--purple-dim); border: 1px solid #4c1d95;
+      border-radius: 12px; padding: 1.1rem 1.3rem;
+      margin-top: 2rem; font-size: 0.85rem; line-height: 1.65;
+      color: var(--purple-light);
+    }
+    .insight strong { color: #c4b5fd; }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 3rem; text-align: center;
+      font-size: 0.75rem; color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">⚡</div>
+    <div>
+      <h1>Claude Code Workshop — Session Dashboard</h1>
+      <p>Block 2 · Hands-On Build-Along · 17 June 2026</p>
+    </div>
+    <div class="badge">✓ All Tests Passing</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="num purple">2</div>
+      <div class="label">Exercises Completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="num green">10</div>
+      <div class="label">Tests Passing</div>
+    </div>
+    <div class="stat-card">
+      <div class="num blue">9</div>
+      <div class="label">Files Created / Modified</div>
+    </div>
+    <div class="stat-card">
+      <div class="num orange">5</div>
+      <div class="label">Distinct Tools Used</div>
+    </div>
+    <div class="stat-card">
+      <div class="num purple">0</div>
+      <div class="label">Test Failures</div>
+    </div>
+  </div>
+
+  <!-- Exercises -->
+  <div class="section-title">Exercises</div>
+  <div class="exercises">
+
+    <!-- Exercise 1 -->
+    <div class="ex-card">
+      <div class="ex-header">
+        <div class="ex-num">01</div>
+        <div>
+          <h2>Python Project from Scratch</h2>
+          <span>Exercise 1 · ~10 min</span>
+        </div>
+        <div class="ex-pass">3 / 3 passed</div>
+      </div>
+      <div class="ex-body">
+        <ul class="steps">
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Write hello.py</strong> — defined <code>greet(name: str) → str</code> returning <em>"Hello, {name}! Welcome to the workshop."</em></div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Write test_hello.py</strong> — 3 pytest tests covering correct output, different names, and return type</div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Run pytest</strong> — all 3 tests green on first run</div>
+          </li>
+        </ul>
+
+        <div class="file-tree">
+          <span class="ft-new">+ hello.py</span><br/>
+          <span class="ft-new">+ test_hello.py</span>
+        </div>
+
+        <div class="result">✓ 3 passed in 0.05s</div>
+      </div>
+    </div>
+
+    <!-- Exercise 2 -->
+    <div class="ex-card">
+      <div class="ex-header">
+        <div class="ex-num">02</div>
+        <div>
+          <h2>Multi-File Refactor</h2>
+          <span>Exercise 2 · ~15 min</span>
+        </div>
+        <div class="ex-pass">7 / 7 passed</div>
+      </div>
+      <div class="ex-body">
+        <ul class="steps">
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Create project</strong> — 3 service files each duplicating <code>format_date</code>, <code>validate_email</code>, <code>format_price</code></div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Baseline test run</strong> — confirmed 7/7 green before touching anything</div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Create utils.py</strong> — extracted all 3 duplicated functions into one shared module</div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Update each service</strong> — replaced local copies with <code>from utils import …</code></div>
+          </li>
+          <li class="step">
+            <div class="step-dot">✓</div>
+            <div><strong>Re-run tests</strong> — still 7/7 green, behavior unchanged</div>
+          </li>
+        </ul>
+
+        <div class="file-tree">
+          <span class="ft-dir">exercise-2-refactor/</span><br/>
+          <span class="ft-new">&nbsp;&nbsp;+ utils.py</span> &nbsp;<span class="ft-dim">← new shared module</span><br/>
+          <span class="ft-mod">&nbsp;&nbsp;~ user_service.py</span><br/>
+          <span class="ft-mod">&nbsp;&nbsp;~ order_service.py</span><br/>
+          <span class="ft-mod">&nbsp;&nbsp;~ report_service.py</span><br/>
+          <span class="ft-dim">&nbsp;&nbsp;  test_services.py</span> &nbsp;<span class="ft-dim">← unchanged</span>
+        </div>
+
+        <div class="result">✓ 7 passed in 0.07s (before + after refactor)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tools used -->
+  <div class="section-title">Claude Code Tools Used</div>
+  <div class="tools-grid">
+
+    <div class="tool-card">
+      <div class="tool-top">
+        <div class="tool-icon" style="background:#1e3a5f">📝</div>
+        <div class="tool-name">Write</div>
+        <div class="tool-count">8 calls</div>
+      </div>
+      <div class="tool-desc">Creates new files from scratch. Used to produce every Python source file in both exercises.</div>
+      <div class="tool-uses">
+        <span class="chip chip-blue">hello.py</span>
+        <span class="chip chip-blue">test_hello.py</span>
+        <span class="chip chip-blue">user_service.py</span>
+        <span class="chip chip-blue">order_service.py</span>
+        <span class="chip chip-blue">report_service.py</span>
+        <span class="chip chip-blue">utils.py</span>
+        <span class="chip chip-blue">test_services.py</span>
+        <span class="chip chip-blue">requirements.txt</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-top">
+        <div class="tool-icon" style="background:#431407">✏️</div>
+        <div class="tool-name">Edit</div>
+        <div class="tool-count">3 calls</div>
+      </div>
+      <div class="tool-desc">Applies precise string-replacement diffs to existing files — only the changed lines are sent, not the whole file.</div>
+      <div class="tool-uses">
+        <span class="chip chip-orange">user_service.py</span>
+        <span class="chip chip-orange">order_service.py</span>
+        <span class="chip chip-orange">report_service.py</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-top">
+        <div class="tool-icon" style="background:#14532d">▶️</div>
+        <div class="tool-name">PowerShell</div>
+        <div class="tool-count">4 calls</div>
+      </div>
+      <div class="tool-desc">Runs shell commands — directory listing, creating folders, and executing pytest to verify tests.</div>
+      <div class="tool-uses">
+        <span class="chip chip-green">ls (explore)</span>
+        <span class="chip chip-green">New-Item (mkdir)</span>
+        <span class="chip chip-green">pytest ×2 (baseline + post-refactor)</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-top">
+        <div class="tool-icon" style="background:#3b1f6e">📖</div>
+        <div class="tool-name">Read</div>
+        <div class="tool-count">implicit</div>
+      </div>
+      <div class="tool-desc">Reads file contents before editing. Required before every Edit call to know the current state of the file.</div>
+      <div class="tool-uses">
+        <span class="chip chip-purple">pre-edit verification</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-top">
+        <div class="tool-icon" style="background:#1e3a5f">🔍</div>
+        <div class="tool-name">Glob / Grep</div>
+        <div class="tool-count">exploratory</div>
+      </div>
+      <div class="tool-desc">Fast file-pattern matching and content search — used to inspect project structure before deciding what to create.</div>
+      <div class="tool-uses">
+        <span class="chip chip-blue">project structure check</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Timeline -->
+  <div class="section-title">Execution Timeline</div>
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-time">Step 1</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>Write — hello.py</strong>
+        <p>Created <code>greet(name)</code> function returning the welcome string</p>
+        <span class="tl-tag chip chip-blue">Write</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 2</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>Write — test_hello.py</strong>
+        <p>3 pytest tests: correct string, different name, return type check</p>
+        <span class="tl-tag chip chip-blue">Write</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 3</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>PowerShell — pytest (Ex. 1)</strong>
+        <p>Ran tests → <strong style="color:var(--green)">3 passed</strong> in 0.05s</p>
+        <span class="tl-tag chip chip-green">PowerShell</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 4</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>Write × 5 — exercise-2-refactor project</strong>
+        <p>Created 3 service files (with duplication) + test_services.py + requirements.txt</p>
+        <span class="tl-tag chip chip-blue">Write</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 5</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>PowerShell — pytest baseline (Ex. 2)</strong>
+        <p>Verified <strong style="color:var(--green)">7 passed</strong> before any refactoring</p>
+        <span class="tl-tag chip chip-green">PowerShell</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 6</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>Write — utils.py</strong>
+        <p>Extracted <code>format_date</code>, <code>validate_email</code>, <code>format_price</code> into shared module</p>
+        <span class="tl-tag chip chip-blue">Write</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 7</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>Edit × 3 — update all three services</strong>
+        <p>Replaced local utility copies with <code>from utils import …</code> in each service file</p>
+        <span class="tl-tag chip chip-orange">Edit</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-time">Step 8</div>
+      <div class="tl-line-wrap"><div class="tl-dot"></div><div class="tl-connector"></div></div>
+      <div class="tl-content">
+        <strong>PowerShell — pytest post-refactor (Ex. 2)</strong>
+        <p>Confirmed <strong style="color:var(--green)">7 passed</strong> — behavior unchanged after refactor</p>
+        <span class="tl-tag chip chip-green">PowerShell</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Key insight -->
+  <div class="insight">
+    <strong>Key Takeaway — Autonomous Tool Selection</strong><br/>
+    From just two natural-language prompts, Claude Code autonomously chose the right sequence of tools:
+    <strong>Write</strong> to create files, <strong>Edit</strong> to surgically modify existing ones (only the diff, not the whole file),
+    and <strong>PowerShell</strong> to run pytest and verify correctness at each stage.
+    No tool was called unnecessarily — the selection was driven by the task, not a script.
+  </div>
+
+  <div class="footer">
+    Claude Code · Accenture Workshop · r.vashisth@accenture.com · 17 June 2026
+  </div>
+
+</div>
+</body>
+</html>
